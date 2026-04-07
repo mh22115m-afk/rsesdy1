@@ -1,0 +1,1323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة رصيدي - المتجر التفاعلي</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        /* إعدادات أساسية */
+        :root {
+            --circle-size: 1.5vw;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            overflow-x: hidden;
+        }
+
+        /* --- تصميم الدوائر --- */
+        .circle {
+            width: var(--circle-size); 
+            height: var(--circle-size);
+            min-width: 10px;
+            min-height: 10px;
+            max-width: 45px;
+            max-height: 45px;
+            border-radius: 50%;
+            border: 1px solid #d1d5db;
+            cursor: pointer;
+            background-color: transparent;
+            display: inline-block;
+            margin: 1px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .circle:hover {
+            transform: scale(1.15);
+            border-color: #9ca3af;
+            z-index: 5;
+        }
+
+        .circle.clicked {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); }
+            100% { transform: scale(1); }
+        }
+
+        /* حاوية الشبكة */
+        .grid-wrapper {
+            background: white;
+            border-radius: 1rem;
+            padding: 0.25rem; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        .grid-row {
+            display: flex;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        /* --- تصميم الأزرار والبطاقات --- */
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+
+        .team-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 7rem;
+            padding: 0.5rem 0.2rem;
+            border-radius: 0.75rem;
+            border: 2px solid transparent;
+            background-color: #ffffff;
+            transition: all 0.2s ease;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .team-btn:hover {
+            background-color: #f9fafb;
+            transform: translateY(-1px);
+        }
+
+        .team-btn.active {
+            border-color: var(--team-color);
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .team-btn-indicator {
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 50%;
+            background-color: var(--team-color);
+            margin-bottom: 0.25rem;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .team-btn.active .team-btn-indicator {
+            transform: scale(1.1);
+        }
+
+        .team-btn-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #4b5563;
+            text-align: center;
+            line-height: 1.1;
+            width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .team-btn.active .team-btn-label {
+            color: var(--team-color);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateY(-2px) translateX(0); }
+            25% { transform: translateY(-2px) translateX(-4px); }
+            75% { transform: translateY(-2px) translateX(4px); }
+        }
+        .shake-anim {
+            animation: shake 0.3s ease-in-out;
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+        }
+
+        /* --- تأثير تحطم الفخ --- */
+        @keyframes trapShatter {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            20% { transform: scale(1.5) rotate(-20deg); filter: brightness(1.5); }
+            40% { transform: scale(1.5) rotate(20deg); }
+            60% { transform: scale(1.8) rotate(-20deg); opacity: 0.8; }
+            100% { transform: scale(3) rotate(45deg); opacity: 0; filter: brightness(0.5); }
+        }
+        .trap-shatter {
+            animation: trapShatter 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            font-size: min(2vw, 24px);
+            z-index: 50 !important;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.8) !important;
+            color: white;
+            text-shadow: 0px 0px 5px rgba(0,0,0,0.8);
+        }
+
+        /* --- لوحة الصدارة --- */
+        .leaderboard-item {
+            transition: all 0.3s ease;
+            border-bottom: 1px solid #f3f4f6;
+            padding: 0.75rem;
+        }
+        .leaderboard-item:last-child { border-bottom: none; }
+        .leaderboard-item:hover { background-color: #f9fafb; }
+        
+        .expand-btn {
+            width: 100%;
+            padding: 0.75rem;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #6b7280;
+            cursor: pointer;
+            border-top: 1px solid #f3f4f6;
+            transition: background 0.2s;
+        }
+        .expand-btn:hover {
+            background-color: #f9fafb;
+            color: #374151;
+        }
+
+        @media (max-width: 640px) {
+            .grid-wrapper { padding: 0.25rem; }
+            .team-btn { width: 6.5rem; }
+        }
+    </style>
+ </head>
+ <body class="min-h-screen pb-10">
+   
+   <!-- زر الإعدادات -->
+   <button id="settings-btn" class="fixed top-4 left-4 z-50 bg-white p-2 rounded-full shadow-md hover:bg-gray-50 transition-colors border border-gray-200" title="الإعدادات">
+    <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+   </button>
+
+   <!-- نافذة الإعدادات -->
+   <div id="settings-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl transform scale-100 transition-all flex flex-col max-h-[90vh]">
+      
+      <div class="p-6 border-b">
+       <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-gray-800">إعدادات اللوحة</h2>
+        <button id="close-settings" class="text-gray-400 hover:text-gray-600 transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+       </div>
+      </div>
+      
+      <div class="p-6 overflow-y-auto custom-scrollbar">
+          <div class="space-y-4">
+              <!-- العناوين -->
+              <div><label class="block text-sm font-medium text-gray-700 mb-1">العنوان الرئيسي</label> <input type="text" id="main-title-input" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+              <div><label class="block text-sm font-medium text-gray-700 mb-1">الوصف الفرعي</label> <input type="text" id="subtitle-input" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+              
+              <!-- إعدادات اللعبة والشبكة -->
+              <div class="pt-4 border-t mt-4 bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
+                 <h3 class="font-bold text-indigo-800 mb-3 text-sm">إعدادات اللعبة والساحة</h3>
+                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                     <div>
+                        <label class="block text-[10px] font-bold text-gray-600 mb-1 text-center">الصفوف (5-50)</label>
+                        <input type="number" id="grid-rows-input" min="5" max="50" class="w-full px-2 py-2 border border-gray-200 rounded-lg text-center font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                     </div>
+                     <div>
+                        <label class="block text-[10px] font-bold text-gray-600 mb-1 text-center">الأعمدة (5-60)</label>
+                        <input type="number" id="grid-cols-input" min="5" max="60" class="w-full px-2 py-2 border border-gray-200 rounded-lg text-center font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                     </div>
+                     <div>
+                        <label class="block text-[10px] font-bold text-amber-600 mb-1 text-center">أموال/دائرة 💰</label>
+                        <input type="number" id="coins-per-circle-input" min="1" max="1000" class="w-full px-2 py-2 border border-amber-200 bg-amber-50 rounded-lg text-center font-bold text-amber-700 outline-none focus:ring-2 focus:ring-amber-500">
+                     </div>
+                     <div>
+                        <label class="block text-[10px] font-bold text-blue-600 mb-1 text-center">رصيد الدوائر ⭕</label>
+                        <input type="number" id="default-quota-input" min="1" max="1000" class="w-full px-2 py-2 border border-blue-200 bg-blue-50 rounded-lg text-center font-bold text-blue-700 outline-none focus:ring-2 focus:ring-blue-500">
+                     </div>
+                 </div>
+              </div>
+
+              <!-- أسعار المتجر -->
+              <div class="pt-4 border-t mt-4 bg-purple-50/50 p-4 rounded-xl border border-purple-100">
+                 <h3 class="font-bold text-purple-800 mb-3 text-sm">أسعار المتجر</h3>
+                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                     <div>
+                        <label class="block text-[10px] font-bold text-purple-600 mb-1 text-center">سعر مدفع التدمير 💣</label>
+                        <input type="number" id="cannon-price-input" min="1" max="10000" class="w-full px-2 py-2 border border-purple-200 bg-white rounded-lg text-center font-bold text-purple-700 outline-none focus:ring-2 focus:ring-purple-500">
+                     </div>
+                     <div>
+                        <label class="block text-[10px] font-bold text-blue-600 mb-1 text-center">سعر التنقل السريع 🚀</label>
+                        <input type="number" id="teleport-price-input" min="1" max="10000" class="w-full px-2 py-2 border border-blue-200 bg-white rounded-lg text-center font-bold text-blue-700 outline-none focus:ring-2 focus:ring-blue-500">
+                     </div>
+                     <div>
+                        <label class="block text-[10px] font-bold text-gray-600 mb-1 text-center">سعر الفخ 🕸️</label>
+                        <input type="number" id="trap-price-input" min="1" max="10000" class="w-full px-2 py-2 border border-gray-200 bg-white rounded-lg text-center font-bold text-gray-700 outline-none focus:ring-2 focus:ring-gray-500">
+                     </div>
+                 </div>
+              </div>
+
+              <!-- عدد الفرق -->
+              <div class="pt-2 border-t mt-2">
+                 <label class="block text-sm font-bold text-gray-700 mb-2">عدد الفرق (2 - 30)</label>
+                 <input type="number" id="team-count-input" min="2" max="30" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-center font-bold text-lg outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+
+              <div class="pt-4">
+                <h3 class="font-semibold text-gray-900 mb-3">أسماء وألوان الفرق</h3>
+                <div id="team-settings" class="space-y-2"></div>
+              </div>
+
+              <!-- منطقة الخطر (إعادة الضبط) -->
+              <div class="pt-6 border-t mt-6 border-red-100">
+                 <h3 class="font-bold text-red-700 mb-3 text-sm">إدارة اللوحة ⚠️</h3>
+                 <button id="clear-btn" type="button" class="w-full bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 hover:border-red-600 px-4 py-3 rounded-lg font-bold text-sm transition-all duration-300 flex justify-center items-center gap-2 shadow-sm">
+                    <span>🗑️</span> مسح اللوحة وتصفير الأموال والدوائر
+                 </button>
+              </div>
+          </div>
+      </div>
+
+      <div class="p-4 border-t bg-gray-50 rounded-b-2xl flex gap-3">
+           <button id="reset-settings" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-medium transition-colors">افتراضي</button>
+           <button id="save-settings" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-md hover:shadow-lg transition-all">حفظ وتطبيق</button>
+      </div>
+    </div>
+   </div>
+
+   <!-- المحتوى الرئيسي -->
+   <div class="max-w-[1800px] mx-auto p-2 lg:p-4 space-y-4">
+     
+     <!-- الهيدر -->
+     <header class="text-center py-2">
+        <h1 id="main-title" class="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight mb-2">لوحة رصيدي</h1>
+        <p id="subtitle" class="text-gray-500 text-sm md:text-base"></p>
+     </header>
+
+     <!-- أدوات التحكم والفرق -->
+     <div class="card p-4 flex flex-col items-center w-full shadow-lg border-indigo-50">
+        
+        <div class="bg-gray-100 p-1 rounded-xl inline-flex mb-4 w-full max-w-sm">
+            <button id="color-mode" class="flex-1 py-2 px-4 rounded-lg text-sm font-bold shadow-sm bg-white text-indigo-600 transition-all">
+                🎨 وضع التلوين
+            </button>
+            <button id="delete-mode" class="flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all">
+                🗑️ وضع الحذف
+            </button>
+        </div>
+
+        <!-- اختيار الفرق -->
+        <div class="w-full">
+            <div id="team-selection-container" class="flex flex-wrap justify-center gap-2">
+                <!-- أزرار الفرق -->
+            </div>
+        </div>
+
+        <div id="delete-instructions" class="hidden mt-4 bg-red-50 text-red-600 px-4 py-2 rounded-lg text-sm font-bold animate-pulse">
+            حالة الحذف مفعلة: اضغط على أي دائرة لمسحها لاستعادة الرصيد
+        </div>
+     </div>
+
+     <!-- التخطيط السفلي -->
+     <div class="flex flex-col lg:flex-row gap-3 items-start">
+        
+        <!-- العمود الجانبي (لوحة الصدارة والمتجر) -->
+        <div class="w-full lg:w-60 flex-shrink-0 order-1 lg:order-1">
+            <div class="sticky top-4 space-y-4">
+                
+                <!-- بطاقة لوحة الصدارة -->
+                <div class="card">
+                    <div class="bg-gray-50/50 p-3 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800 text-base flex items-center gap-2">
+                            <span>🏆</span> الصدارة
+                        </h3>
+                    </div>
+                    <div id="leaderboard-list" class="divide-y divide-gray-50">
+                        <!-- قائمة الفرق -->
+                    </div>
+                    <div id="leaderboard-expand-btn" class="expand-btn hidden">
+                        عرض الـ 10 الأوائل ↓
+                    </div>
+                </div>
+
+                <!-- بطاقة المتجر -->
+                <div class="card bg-white border-2 border-amber-100 shadow-lg">
+                    <div class="bg-amber-50 p-3 border-b border-amber-100 flex justify-between items-center">
+                        <h3 class="font-bold text-amber-800 text-base flex items-center gap-2">
+                            <span>🛒</span> متجر المكافآت
+                        </h3>
+                        <span class="text-xs font-bold bg-amber-200 text-amber-800 px-2 py-1 rounded-full" id="store-team-coins">0 💰</span>
+                    </div>
+                    <div class="p-3 space-y-3">
+                        <!-- سلاح المدفع -->
+                        <button id="btn-buy-cannon" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-red-500 to-orange-500 text-white rounded-xl p-3 shadow-sm hover:shadow-md transform transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed group border-none">
+                            <div class="flex justify-between items-center relative z-10">
+                                <span class="font-bold text-sm text-white">💣 مدفع التدمير</span>
+                                <span id="cannon-price-display" class="bg-white/20 px-2 py-1 rounded-lg text-xs font-black text-white">50 💰</span>
+                            </div>
+                            <p class="text-[10px] text-white/90 text-right mt-1 relative z-10 font-medium">يدمر 5 دوائر للخصم على شكل (+)</p>
+                        </button>
+                        
+                        <!-- سلاح التنقل السريع -->
+                        <button id="btn-buy-teleport" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl p-3 shadow-sm hover:shadow-md transform transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed group border-none">
+                            <div class="flex justify-between items-center relative z-10">
+                                <span class="font-bold text-sm text-white">🚀 التنقل السريع</span>
+                                <span id="teleport-price-display" class="bg-white/20 px-2 py-1 rounded-lg text-xs font-black text-white">30 💰</span>
+                            </div>
+                            <p class="text-[10px] text-white/90 text-right mt-1 relative z-10 font-medium">وضع دائرة إضافية في أي مكان فارغ</p>
+                        </button>
+                        
+                        <!-- سلاح الفخ -->
+                        <button id="btn-buy-trap" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-gray-700 to-gray-900 text-white rounded-xl p-3 shadow-sm hover:shadow-md transform transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed group border-none">
+                            <div class="flex justify-between items-center relative z-10">
+                                <span class="font-bold text-sm text-white">🕸️ فخ الدوائر</span>
+                                <span id="trap-price-display" class="bg-white/20 px-2 py-1 rounded-lg text-xs font-black text-white">40 💰</span>
+                            </div>
+                            <p class="text-[10px] text-white/90 text-right mt-1 relative z-10 font-medium">يحمي دائرتك ويفقد الخصم دائرته</p>
+                        </button>
+
+                        <!-- حالة السلاح -->
+                        <div id="weapon-status" class="hidden mt-2 text-xs font-bold p-2 rounded-lg text-center animate-pulse border"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- العمود الرئيسي (الساحة) -->
+        <div class="flex-1 w-full space-y-4 order-2 lg:order-2">
+            <div class="grid-wrapper">
+                <div id="circles-grid" class="flex flex-col items-center">
+                    <!-- الدوائر -->
+                </div>
+            </div>
+        </div>
+
+     </div>
+
+   </div>
+
+  <script>
+        const allColors = [
+            '#166534', '#ea580c', '#db2777', '#0284c7', '#1f2937', '#ca8a04', '#4b5563', '#1e40af', '#dc2626',
+            '#7c3aed', '#059669', '#be123c', '#0f766e', '#b45309', '#4338ca', '#a21caf', '#374151', '#15803d',
+            '#b91c1c', '#0369a1', '#6d28d9', '#047857', '#9f1239', '#0e7490', '#c2410c', '#3730a3', '#86198f',
+            '#881337', '#115e59', '#78350f'
+        ];
+
+        let teamColors = [...allColors];
+        let defaultTeamNames = Array.from({length: 30}, (_, i) => `فريق ${i + 1}`);
+
+        let teamCount = 9;
+        let gridRows = 24; 
+        let gridCols = 43; 
+        let coinsPerCircle = 5; 
+        let defaultQuota = 30; 
+        let cannonPrice = 50;
+        let teleportPrice = 30; 
+        let trapPrice = 40; 
+        
+        let selectedTeam = 0;
+        let circleData = new Map();
+        let trapData = new Map(); // لتخزين مواقع الفخاخ
+        let manualCoins = new Array(30).fill(0); 
+        let manualQuota = new Array(30).fill(0); 
+        let teamCoinsGlobal = new Array(30).fill(0); 
+        
+        let isDeleteMode = false;
+        let activeWeapon = null; 
+        let isLeaderboardAnimating = false;
+        let isLeaderboardExpanded = false;
+
+        function playErrorSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                osc1.type = 'square';
+                osc2.type = 'sawtooth';
+                const freq = 160;
+                osc1.frequency.setValueAtTime(freq, ctx.currentTime);
+                osc2.frequency.setValueAtTime(freq + 2, ctx.currentTime); 
+                const duration = 0.8;
+                gainNode.gain.setValueAtTime(0, ctx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.8, ctx.currentTime + 0.05); 
+                gainNode.gain.setValueAtTime(0.8, ctx.currentTime + duration - 0.2); 
+                gainNode.gain.linearRampToValueAtTime(0, ctx.currentTime + duration);
+                osc1.connect(gainNode);
+                osc2.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                osc1.start();
+                osc2.start();
+                osc1.stop(ctx.currentTime + duration);
+                osc2.stop(ctx.currentTime + duration);
+            } catch (e) { }
+        }
+
+        function playExplosionSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(100, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(10, ctx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(1, ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) { }
+        }
+
+        function playTeleportSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                osc.type = 'sine'; 
+                osc.frequency.setValueAtTime(300, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.2); 
+                gainNode.gain.setValueAtTime(0, ctx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) { }
+        }
+
+        // دالة تشغيل صوت انكسار/تحطم الفخ
+        function playTrapSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+
+                // صوت التكسير الحاد
+                const osc = ctx.createOscillator();
+                const gainOsc = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.15);
+                
+                gainOsc.gain.setValueAtTime(1, ctx.currentTime);
+                gainOsc.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                
+                osc.connect(gainOsc);
+                gainOsc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+
+                // صوت الخشخشة (الضجيج الأبيض) لإعطاء إحساس التحطم
+                const bufferSize = ctx.sampleRate * 0.4;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+                
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 1000;
+
+                const gainNoise = ctx.createGain();
+                gainNoise.gain.setValueAtTime(1.5, ctx.currentTime);
+                gainNoise.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+
+                noise.connect(filter);
+                filter.connect(gainNoise);
+                gainNoise.connect(ctx.destination);
+
+                noise.start();
+            } catch (e) { }
+        }
+
+        function initUI() {
+            const selectContainer = document.getElementById('team-selection-container');
+            selectContainer.innerHTML = '';
+            
+            for(let i = 0; i < teamCount; i++) {
+                const btn = document.createElement('button');
+                btn.className = `team-btn ${i === selectedTeam ? 'active' : ''}`;
+                btn.style.setProperty('--team-color', teamColors[i]);
+                
+                btn.innerHTML = `
+                    <div class="team-btn-indicator"></div>
+                    <span class="team-btn-label mb-1">${defaultTeamNames[i]}</span>
+                    <div class="flex flex-col w-full px-1 text-[10px] font-bold text-gray-500 border-t border-gray-100 pt-1 gap-1">
+                        
+                        <div class="flex justify-between w-full">
+                            <div title="الدوائر الملونة" class="flex items-center"><span>●</span> <span id="btn-count-${i}" class="mr-0.5">0</span></div>
+                            <div title="الانتصارات" class="flex items-center text-indigo-600"><span>🏆</span> <span id="btn-wins-${i}" class="mr-0.5">0</span></div>
+                        </div>
+
+                        <div id="quota-container-${i}" class="flex items-center justify-between bg-blue-50 text-blue-600 rounded px-1 py-0.5 w-full text-[11px] shadow-inner border border-blue-100 transition-colors">
+                            <div class="quota-minus text-red-500 hover:bg-red-100 rounded-sm px-1.5 font-black transition-colors" title="تقليل الدوائر">-</div>
+                            <div title="رصيد الدوائر المتبقي" class="flex items-center font-bold"><span>⭕</span> <span id="btn-quota-${i}" class="mr-1">0</span></div>
+                            <div class="quota-plus text-green-500 hover:bg-green-100 rounded-sm px-1.5 font-black transition-colors" title="زيادة الدوائر">+</div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-amber-50 text-amber-600 rounded px-1 py-0.5 w-full text-[11px] shadow-inner border border-amber-100">
+                            <div class="btn-minus text-red-500 hover:bg-red-100 rounded-sm px-1.5 font-black transition-colors" title="خصم أموال">-</div>
+                            <div title="إجمالي الأموال" class="flex items-center font-bold"><span>💰</span> <span id="btn-coins-${i}" class="mr-1">0</span></div>
+                            <div class="btn-plus text-green-500 hover:bg-green-100 rounded-sm px-1.5 font-black transition-colors" title="إضافة أموال">+</div>
+                        </div>
+                    </div>
+                `;
+                
+                btn.title = defaultTeamNames[i];
+                
+                const minusBtn = btn.querySelector('.btn-minus');
+                const plusBtn = btn.querySelector('.btn-plus');
+                const qMinusBtn = btn.querySelector('.quota-minus');
+                const qPlusBtn = btn.querySelector('.quota-plus');
+                
+                minusBtn.onclick = (e) => { e.stopPropagation(); manualCoins[i] -= coinsPerCircle; processUpdates(); };
+                plusBtn.onclick = (e) => { e.stopPropagation(); manualCoins[i] += coinsPerCircle; processUpdates(); };
+                
+                qMinusBtn.onclick = (e) => { e.stopPropagation(); manualQuota[i] -= 1; processUpdates(); };
+                qPlusBtn.onclick = (e) => { e.stopPropagation(); manualQuota[i] += 1; processUpdates(); };
+                
+                btn.onclick = () => {
+                    if (activeWeapon) {
+                        activeWeapon = null;
+                        document.getElementById('weapon-status').classList.add('hidden');
+                        document.getElementById('color-mode').click();
+                    }
+
+                    if (isDeleteMode) return;
+                    document.querySelectorAll('.team-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedTeam = i;
+                    updateStoreUI(); 
+                };
+                
+                selectContainer.appendChild(btn);
+            }
+
+            if (selectedTeam >= teamCount) {
+                selectedTeam = 0;
+                const firstBtn = selectContainer.querySelector('.team-btn');
+                if(firstBtn) firstBtn.classList.add('active');
+            }
+        }
+
+        function createGrid() {
+            const grid = document.getElementById('circles-grid');
+            grid.innerHTML = '';
+            
+            const estimatedSize = Math.max(1.0, 65 / gridCols); 
+            document.documentElement.style.setProperty('--circle-size', `${estimatedSize}vw`);
+
+            for (let row = 0; row < gridRows; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'grid-row';
+                for (let col = 0; col < gridCols; col++) {
+                    const circle = document.createElement('div');
+                    circle.className = 'circle';
+                    circle.dataset.key = `${row}-${col}`;
+                    circle.onclick = (e) => handleCircleClick(e, row, col);
+                    rowDiv.appendChild(circle);
+                }
+                grid.appendChild(rowDiv);
+            }
+        }
+
+        async function handleCircleClick(e, row, col) {
+            const circle = e.target;
+            const key = `${row}-${col}`;
+
+            // معالجة أسلحة المتجر
+            if (activeWeapon === 'cannon') {
+                manualCoins[selectedTeam] -= cannonPrice;
+                
+                const targets = [
+                    [row, col],
+                    [row-1, col],
+                    [row+1, col],
+                    [row, col-1],
+                    [row, col+1]
+                ];
+
+                targets.forEach(([r, c]) => {
+                    if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
+                    const k = `${r}-${c}`;
+                    const el = document.querySelector(`.circle[data-key="${k}"]`);
+                    
+                    if (circleData.has(k) && circleData.get(k).team !== selectedTeam) {
+                        circleData.delete(k);
+                        trapData.delete(k); 
+                    }
+                    
+                    if(el) {
+                        el.style.backgroundColor = '#ef4444'; 
+                        el.style.borderColor = '#ef4444';
+                        el.style.transform = 'scale(1.5)';
+                        el.style.zIndex = '10';
+                        
+                        setTimeout(() => {
+                            el.style.transform = '';
+                            el.style.zIndex = '';
+                            if (circleData.has(k)) {
+                                updateCircleVisual(el, circleData.get(k).team);
+                            } else {
+                                updateCircleVisual(el, null);
+                            }
+                        }, 300);
+                    }
+                });
+
+                playExplosionSound();
+                
+                activeWeapon = null;
+                document.getElementById('weapon-status').classList.add('hidden');
+                document.getElementById('color-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold shadow-sm bg-white text-indigo-600 transition-all";
+                
+                processUpdates();
+                return;
+            }
+            else if (activeWeapon === 'teleport') {
+                if (circleData.has(key)) {
+                    const activeBtn = document.querySelector('.team-btn.active');
+                    if (activeBtn) {
+                        activeBtn.classList.add('shake-anim');
+                        setTimeout(() => activeBtn.classList.remove('shake-anim'), 300);
+                    }
+                    playErrorSound();
+                    return;
+                }
+                
+                manualCoins[selectedTeam] -= teleportPrice;
+                manualQuota[selectedTeam] += 1; 
+                
+                playTeleportSound();
+                
+                circle.style.transform = 'scale(1.5)';
+                circle.style.zIndex = '10';
+                setTimeout(() => {
+                    circle.style.transform = '';
+                    circle.style.zIndex = '';
+                }, 300);
+                
+                activeWeapon = null;
+                document.getElementById('weapon-status').classList.add('hidden');
+                document.getElementById('color-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold shadow-sm bg-white text-indigo-600 transition-all";
+                
+                circleData.set(key, { team: selectedTeam, value: 0 });
+                updateCircleVisual(circle, selectedTeam);
+                processUpdates();
+                return;
+            }
+            else if (activeWeapon === 'trap') {
+                if (!circleData.has(key) || circleData.get(key).team !== selectedTeam) {
+                    const activeBtn = document.querySelector('.team-btn.active');
+                    if (activeBtn) {
+                        activeBtn.classList.add('shake-anim');
+                        setTimeout(() => activeBtn.classList.remove('shake-anim'), 300);
+                    }
+                    playErrorSound();
+                    return;
+                }
+
+                if (trapData.has(key)) {
+                    playErrorSound();
+                    return;
+                }
+
+                manualCoins[selectedTeam] -= trapPrice;
+                trapData.set(key, selectedTeam);
+                
+                playTeleportSound(); 
+                
+                // عرض أيقونة الفخ مؤقتاً لصاحب الفخ فقط ليتأكد من مكانه
+                circle.innerHTML = '🕸️';
+                circle.style.display = 'flex';
+                circle.style.alignItems = 'center';
+                circle.style.justifyContent = 'center';
+                circle.style.fontSize = 'min(1.5vw, 18px)';
+                circle.style.transform = 'scale(1.3) rotate(15deg)';
+                circle.style.boxShadow = 'inset 0 0 10px rgba(0,0,0,0.5)';
+                setTimeout(() => {
+                    circle.innerHTML = '';
+                    circle.style.transform = '';
+                    circle.style.boxShadow = '';
+                }, 800);
+
+                activeWeapon = null;
+                document.getElementById('weapon-status').classList.add('hidden');
+                document.getElementById('color-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold shadow-sm bg-white text-indigo-600 transition-all";
+                
+                processUpdates();
+                return;
+            }
+
+            // اللعب العادي
+            if (!isDeleteMode) {
+                let coloredCount = 0;
+                circleData.forEach(data => { if(data.team === selectedTeam) coloredCount++; });
+                let remaining = defaultQuota + manualQuota[selectedTeam] - coloredCount;
+
+                const isSameTeam = circleData.has(key) && circleData.get(key).team === selectedTeam;
+
+                if (remaining <= 0 && !isSameTeam) {
+                    const activeBtn = document.querySelector('.team-btn.active');
+                    if (activeBtn) {
+                        activeBtn.classList.add('shake-anim');
+                        setTimeout(() => activeBtn.classList.remove('shake-anim'), 300);
+                    }
+                    playErrorSound();
+                    return; 
+                }
+
+                // التحقق من وجود فخ للخصم (الرسوم المتحركة الجديدة للانكسار)
+                if (!isSameTeam && trapData.has(key)) {
+                    trapData.delete(key);
+                    
+                    // عقوبة المهاجم
+                    manualQuota[selectedTeam] -= 1;
+
+                    // تشغيل صوت تحطم الفخ الجديد
+                    playTrapSound();
+
+                    // عرض تأثير الانكسار البصري الجديد ❌
+                    circle.innerHTML = '❌';
+                    circle.style.backgroundColor = '#ef4444'; // توهج أحمر
+                    circle.style.borderColor = '#991b1b';
+                    circle.classList.add('trap-shatter');
+                    
+                    setTimeout(() => {
+                        circle.innerHTML = '';
+                        circle.classList.remove('trap-shatter');
+                        circle.style.transform = '';
+                        circle.style.zIndex = '';
+                        circle.style.backgroundColor = ''; 
+                        circle.style.borderColor = '';
+                        
+                        // إعادة الدائرة للون الفريق المدافع
+                        if(circleData.has(key)) {
+                            updateCircleVisual(circle, circleData.get(key).team);
+                        }
+                    }, 600);
+
+                    processUpdates();
+                    return; 
+                }
+            }
+
+            circle.classList.add('clicked');
+            setTimeout(() => circle.classList.remove('clicked'), 300);
+
+            if (isDeleteMode) {
+                if (circleData.has(key)) {
+                    circleData.delete(key);
+                    trapData.delete(key); 
+                    updateCircleVisual(circle, null);
+                    processUpdates();
+                }
+            } else {
+                circleData.set(key, { team: selectedTeam, value: coinsPerCircle });
+                updateCircleVisual(circle, selectedTeam);
+                processUpdates();
+            }
+        }
+
+        function updateCircleVisual(element, teamIndex) {
+            if (teamIndex === null || teamIndex >= teamCount) {
+                element.style.backgroundColor = 'transparent';
+                element.style.borderColor = '#d1d5db';
+            } else {
+                element.style.backgroundColor = teamColors[teamIndex];
+                element.style.borderColor = teamColors[teamIndex];
+            }
+        }
+
+        function processUpdates() {
+            updateStatsAndLeaderboard();
+            saveLocal();
+        }
+
+        function updateStoreUI() {
+            const btnCannon = document.getElementById('btn-buy-cannon');
+            const btnTeleport = document.getElementById('btn-buy-teleport');
+            const btnTrap = document.getElementById('btn-buy-trap');
+            const coinsDisplay = document.getElementById('store-team-coins');
+            
+            const cannonPriceDisplay = document.getElementById('cannon-price-display');
+            const teleportPriceDisplay = document.getElementById('teleport-price-display');
+            const trapPriceDisplay = document.getElementById('trap-price-display');
+            
+            const currentCoins = teamCoinsGlobal[selectedTeam] || 0;
+            coinsDisplay.textContent = `${currentCoins} 💰`;
+
+            if(cannonPriceDisplay) cannonPriceDisplay.textContent = `${cannonPrice} 💰`;
+            if(teleportPriceDisplay) teleportPriceDisplay.textContent = `${teleportPrice} 💰`;
+            if(trapPriceDisplay) trapPriceDisplay.textContent = `${trapPrice} 💰`;
+
+            if(btnCannon) btnCannon.disabled = currentCoins < cannonPrice;
+            if(btnTeleport) btnTeleport.disabled = currentCoins < teleportPrice;
+            if(btnTrap) btnTrap.disabled = currentCoins < trapPrice;
+        }
+
+        function updateStatsAndLeaderboard() {
+            const counts = new Array(teamCount).fill(0);
+            const wins = new Array(teamCount).fill(0);
+            const coins = new Array(teamCount).fill(0);
+            
+            for(let i = 0; i < teamCount; i++) {
+                coins[i] = manualCoins[i] || 0;
+            }
+            
+            circleData.forEach(data => { 
+                if(data.team < teamCount) {
+                    counts[data.team]++;
+                    coins[data.team] += data.value; 
+                }
+            });
+            
+            teamCoinsGlobal = [...coins];
+
+            const directions = [[0,1], [1,0], [1,1], [1,-1]];
+            for (let t = 0; t < teamCount; t++) {
+                const teamLines = [];
+                for (let [key, data] of circleData) {
+                    if (data.team !== t) continue;
+                    const [r, c] = key.split('-').map(Number);
+                    
+                    directions.forEach(([dr, dc], dIdx) => {
+                        const line = [];
+                        for(let i=0; i<4; i++) {
+                            const nr = r + dr*i, nc = c + dc*i;
+                            if (nr < 0 || nr >= gridRows || nc < 0 || nc >= gridCols) break;
+                            const k = `${nr}-${nc}`;
+                            if(circleData.has(k) && circleData.get(k).team === t) line.push(k);
+                            else break;
+                        }
+                        if(line.length === 4) teamLines.push({line, dir: dIdx});
+                    });
+                }
+                
+                const validLines = [];
+                teamLines.forEach(curr => {
+                    let overlap = false;
+                    for (let v of validLines) {
+                        const shared = curr.line.filter(x => v.line.includes(x)).length;
+                        if (curr.dir === v.dir && shared > 0) overlap = true;
+                        else if (shared > 1) overlap = true;
+                    }
+                    if (!overlap) validLines.push(curr);
+                });
+                wins[t] = validLines.length;
+            }
+
+            for (let i = 0; i < teamCount; i++) {
+                const countEl = document.getElementById(`btn-count-${i}`);
+                const winsEl = document.getElementById(`btn-wins-${i}`);
+                const coinsEl = document.getElementById(`btn-coins-${i}`);
+                const quotaEl = document.getElementById(`btn-quota-${i}`);
+                const quotaContainer = document.getElementById(`quota-container-${i}`);
+                
+                if(countEl) countEl.textContent = counts[i] || 0;
+                if(winsEl) winsEl.textContent = wins[i] || 0;
+                if(coinsEl) coinsEl.textContent = coins[i] || 0;
+                
+                if(quotaEl && quotaContainer) {
+                    let remaining = defaultQuota + (manualQuota[i] || 0) - (counts[i] || 0);
+                    quotaEl.textContent = remaining;
+                    
+                    if (remaining <= 0) {
+                        quotaContainer.classList.replace('bg-blue-50', 'bg-red-50');
+                        quotaContainer.classList.replace('border-blue-100', 'border-red-100');
+                        quotaContainer.classList.replace('text-blue-600', 'text-red-600');
+                    } else {
+                        quotaContainer.classList.replace('bg-red-50', 'bg-blue-50');
+                        quotaContainer.classList.replace('border-red-100', 'border-blue-100');
+                        quotaContainer.classList.replace('text-red-600', 'text-blue-600');
+                    }
+                }
+            }
+
+            renderLeaderboard(counts, wins, coins);
+            updateStoreUI(); 
+        }
+
+        function renderLeaderboard(counts, wins, coins) {
+            if (isLeaderboardAnimating) return;
+            const list = document.getElementById('leaderboard-list');
+            const expandBtn = document.getElementById('leaderboard-expand-btn');
+            
+            let teams = [];
+            for(let i=0; i<teamCount; i++) {
+                teams.push({ 
+                    id: i, 
+                    name: defaultTeamNames[i], 
+                    color: teamColors[i], 
+                    count: counts[i], 
+                    wins: wins[i],
+                    coins: coins[i]
+                });
+            }
+            teams.sort((a, b) => b.wins - a.wins || b.count - a.count || a.id - b.id);
+
+            const showLimit = isLeaderboardExpanded ? 10 : 5;
+            const visibleTeams = teams.slice(0, showLimit);
+
+            list.innerHTML = visibleTeams.map((t, idx) => {
+                const rank = idx + 1;
+                const isWinner = t.wins > 0;
+                return `
+                    <div class="leaderboard-item flex items-center justify-between p-3 cursor-default">
+                        <div class="flex items-center gap-2 overflow-hidden w-full">
+                            <span class="font-bold text-gray-400 w-5 text-center text-sm">${rank}</span>
+                            <div class="w-6 h-6 rounded-full flex-shrink-0 shadow-sm border border-white" style="background-color: ${t.color}"></div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-bold text-gray-800 text-xs truncate">${t.name}</div>
+                                <div class="text-[10px] text-gray-500">${t.count} دائرة • <span class="text-amber-500 font-bold">${t.coins} 💰</span></div>
+                            </div>
+                            <div class="text-right flex-shrink-0 ml-1">
+                                 <div class="text-base font-black ${isWinner ? 'text-indigo-600' : 'text-gray-300'}">${t.wins}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (teamCount > 5) {
+                expandBtn.classList.remove('hidden');
+                expandBtn.innerText = isLeaderboardExpanded ? "عرض أقل ↑" : "عرض الـ 10 الأوائل ↓";
+                expandBtn.onclick = () => {
+                    isLeaderboardExpanded = !isLeaderboardExpanded;
+                    renderLeaderboard(counts, wins, coins);
+                };
+            } else {
+                expandBtn.classList.add('hidden');
+            }
+        }
+
+        function saveLocal() {
+            localStorage.setItem('leaderboard_v9', JSON.stringify({
+                circles: Array.from(circleData.entries()),
+                traps: Array.from(trapData.entries()),
+                manualCoins: manualCoins,
+                manualQuota: manualQuota,
+                colors: teamColors,
+                names: defaultTeamNames,
+                title: document.getElementById('main-title').textContent,
+                subtitle: document.getElementById('subtitle').textContent,
+                teamCount: teamCount,
+                gridRows: gridRows,
+                gridCols: gridCols,
+                coinsPerCircle: coinsPerCircle,
+                defaultQuota: defaultQuota,
+                cannonPrice: cannonPrice,
+                teleportPrice: teleportPrice,
+                trapPrice: trapPrice
+            }));
+        }
+
+        function loadLocal() {
+            const raw = localStorage.getItem('leaderboard_v9') || localStorage.getItem('leaderboard_v8') || localStorage.getItem('leaderboard_v7'); 
+            if(raw) {
+                const data = JSON.parse(raw);
+                const parsedCircles = new Map(data.circles);
+                
+                if(data.colors) teamColors = data.colors.length >= 30 ? data.colors : [...data.colors, ...allColors.slice(data.colors.length)];
+                if(data.names) defaultTeamNames = data.names.length >= 30 ? data.names : [...data.names, ...Array.from({length: 30-data.names.length}, (_, i) => `فريق ${data.names.length + i + 1}`)];
+                if(data.title) document.getElementById('main-title').textContent = data.title;
+                if(data.subtitle) document.getElementById('subtitle').textContent = data.subtitle;
+                if(data.teamCount) teamCount = Math.max(2, Math.min(30, data.teamCount));
+                if(data.gridRows) gridRows = Math.max(5, Math.min(50, data.gridRows));
+                if(data.gridCols) gridCols = Math.max(5, Math.min(60, data.gridCols));
+                if(data.coinsPerCircle !== undefined) coinsPerCircle = Math.max(1, data.coinsPerCircle);
+                if(data.defaultQuota !== undefined) defaultQuota = Math.max(1, data.defaultQuota);
+                if(data.cannonPrice !== undefined) cannonPrice = Math.max(1, data.cannonPrice);
+                if(data.teleportPrice !== undefined) teleportPrice = Math.max(1, data.teleportPrice);
+                if(data.trapPrice !== undefined) trapPrice = Math.max(1, data.trapPrice);
+                
+                if(data.manualCoins) {
+                    manualCoins = new Array(30).fill(0);
+                    data.manualCoins.forEach((val, i) => { if(i < 30) manualCoins[i] = val; });
+                }
+                
+                if(data.manualQuota) {
+                    manualQuota = new Array(30).fill(0);
+                    data.manualQuota.forEach((val, i) => { if(i < 30) manualQuota[i] = val; });
+                }
+                
+                if(data.traps) {
+                    trapData = new Map(data.traps);
+                } else {
+                    trapData = new Map();
+                }
+                
+                circleData = new Map();
+                for (let [key, val] of parsedCircles) {
+                    const [r, c] = key.split('-').map(Number);
+                    let teamIdx = typeof val === 'number' ? val : val.team;
+                    let coinVal = typeof val === 'number' ? coinsPerCircle : val.value;
+
+                    if (teamIdx < teamCount && r < gridRows && c < gridCols) {
+                        circleData.set(key, { team: teamIdx, value: coinVal });
+                    }
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocal();
+            createGrid();
+            initUI();
+            processUpdates(); 
+
+            circleData.forEach((data, key) => {
+                const el = document.querySelector(`.circle[data-key="${key}"]`);
+                if(el) updateCircleVisual(el, data.team);
+            });
+
+            document.getElementById('btn-buy-cannon').onclick = () => {
+                if (teamCoinsGlobal[selectedTeam] >= cannonPrice) {
+                    activeWeapon = 'cannon';
+                    isDeleteMode = false;
+                    document.getElementById('color-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                    document.getElementById('delete-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                    document.getElementById('delete-instructions').classList.add('hidden');
+                    
+                    const ws = document.getElementById('weapon-status');
+                    ws.className = "bg-red-100 text-red-700 text-xs font-bold p-2 rounded-lg text-center animate-pulse border border-red-200 mt-2";
+                    ws.textContent = "المدفع جاهز! اختر هدفاً بالساحة 🎯";
+                    ws.classList.remove('hidden');
+                }
+            };
+
+            document.getElementById('btn-buy-teleport').onclick = () => {
+                if (teamCoinsGlobal[selectedTeam] >= teleportPrice) {
+                    activeWeapon = 'teleport';
+                    isDeleteMode = false;
+                    document.getElementById('color-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                    document.getElementById('delete-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                    document.getElementById('delete-instructions').classList.add('hidden');
+                    
+                    const ws = document.getElementById('weapon-status');
+                    ws.className = "bg-blue-100 text-blue-700 text-xs font-bold p-2 rounded-lg text-center animate-pulse border border-blue-200 mt-2";
+                    ws.textContent = "التنقل السريع جاهز! اختر مكاناً فارغاً 🚀";
+                    ws.classList.remove('hidden');
+                }
+            };
+            
+            document.getElementById('btn-buy-trap').onclick = () => {
+                if (teamCoinsGlobal[selectedTeam] >= trapPrice) {
+                    activeWeapon = 'trap';
+                    isDeleteMode = false;
+                    document.getElementById('color-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                    document.getElementById('delete-mode').className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                    document.getElementById('delete-instructions').classList.add('hidden');
+                    
+                    const ws = document.getElementById('weapon-status');
+                    ws.className = "bg-gray-100 text-gray-700 text-xs font-bold p-2 rounded-lg text-center animate-pulse border border-gray-200 mt-2";
+                    ws.textContent = "الفخ جاهز! اختر إحدى دوائرك لحمايتها 🕸️";
+                    ws.classList.remove('hidden');
+                }
+            };
+
+            const cBtn = document.getElementById('color-mode');
+            const dBtn = document.getElementById('delete-mode');
+            const dInst = document.getElementById('delete-instructions');
+            
+            cBtn.onclick = () => {
+                isDeleteMode = false;
+                activeWeapon = null;
+                document.getElementById('weapon-status').classList.add('hidden');
+                cBtn.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold shadow-sm bg-white text-indigo-600 transition-all";
+                dBtn.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                dInst.classList.add('hidden');
+                document.getElementById('team-selection-container').classList.remove('opacity-50', 'pointer-events-none');
+            };
+
+            dBtn.onclick = () => {
+                isDeleteMode = true;
+                activeWeapon = null;
+                document.getElementById('weapon-status').classList.add('hidden');
+                dBtn.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold shadow-sm bg-red-500 text-white transition-all";
+                cBtn.className = "flex-1 py-2 px-4 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition-all";
+                dInst.classList.remove('hidden');
+                document.getElementById('team-selection-container').classList.add('opacity-50', 'pointer-events-none');
+            };
+
+            const modal = document.getElementById('settings-modal');
+            const tSettings = document.getElementById('team-settings');
+            const teamCountInput = document.getElementById('team-count-input');
+            const rowsInput = document.getElementById('grid-rows-input');
+            const colsInput = document.getElementById('grid-cols-input');
+            const coinsInput = document.getElementById('coins-per-circle-input');
+            const quotaInput = document.getElementById('default-quota-input');
+            const cannonPriceInput = document.getElementById('cannon-price-input');
+            const teleportPriceInput = document.getElementById('teleport-price-input');
+            const trapPriceInput = document.getElementById('trap-price-input');
+
+            function renderTeamSettingsInputs(count) {
+                tSettings.innerHTML = '';
+                for(let i = 0; i < count; i++) {
+                     tSettings.innerHTML += `
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-gray-400 w-4">${i+1}</span>
+                            <input type="color" id="col-${i}" value="${teamColors[i]}" class="w-8 h-8 rounded cursor-pointer border-0">
+                            <input type="text" id="nam-${i}" value="${defaultTeamNames[i]}" class="flex-1 px-3 py-1 border rounded text-sm focus:border-indigo-500 outline-none" placeholder="اسم الفريق">
+                        </div>
+                    `;
+                }
+            }
+
+            teamCountInput.oninput = (e) => {
+                let val = parseInt(e.target.value);
+                if(val > 30) val = 30;
+                renderTeamSettingsInputs(val || 2);
+            };
+            
+            document.getElementById('settings-btn').onclick = () => {
+                document.getElementById('main-title-input').value = document.getElementById('main-title').textContent;
+                document.getElementById('subtitle-input').value = document.getElementById('subtitle').textContent;
+                teamCountInput.value = teamCount;
+                rowsInput.value = gridRows;
+                colsInput.value = gridCols;
+                coinsInput.value = coinsPerCircle;
+                quotaInput.value = defaultQuota;
+                cannonPriceInput.value = cannonPrice;
+                teleportPriceInput.value = teleportPrice;
+                trapPriceInput.value = trapPrice;
+                
+                renderTeamSettingsInputs(teamCount);
+                modal.classList.remove('hidden');
+            };
+
+            const closeSettings = () => modal.classList.add('hidden');
+            document.getElementById('close-settings').onclick = closeSettings;
+            
+            document.getElementById('save-settings').onclick = () => {
+                document.getElementById('main-title').textContent = document.getElementById('main-title-input').value;
+                document.getElementById('subtitle').textContent = document.getElementById('subtitle-input').value;
+                
+                let newCount = parseInt(teamCountInput.value);
+                if (newCount < 2) newCount = 2;
+                if (newCount > 30) newCount = 30;
+                teamCount = newCount;
+
+                let newRows = parseInt(rowsInput.value);
+                let newCols = parseInt(colsInput.value);
+                if(newRows < 5) newRows = 5; if(newRows > 50) newRows = 50;
+                if(newCols < 5) newCols = 5; if(newCols > 60) newCols = 60;
+                
+                let newCoins = parseInt(coinsInput.value);
+                if(newCoins < 1) newCoins = 1;
+                coinsPerCircle = newCoins;
+                
+                let newQuota = parseInt(quotaInput.value);
+                if(newQuota < 1) newQuota = 1;
+                defaultQuota = newQuota;
+
+                let newCannonPrice = parseInt(cannonPriceInput.value);
+                if(newCannonPrice < 1) newCannonPrice = 1;
+                cannonPrice = newCannonPrice;
+                
+                let newTeleportPrice = parseInt(teleportPriceInput.value);
+                if(newTeleportPrice < 1) newTeleportPrice = 1;
+                teleportPrice = newTeleportPrice;
+                
+                let newTrapPrice = parseInt(trapPriceInput.value);
+                if(newTrapPrice < 1) newTrapPrice = 1;
+                trapPrice = newTrapPrice;
+
+                const gridChanged = (newRows !== gridRows || newCols !== gridCols);
+                gridRows = newRows;
+                gridCols = newCols;
+
+                for(let i = 0; i < teamCount; i++) {
+                    const colInput = document.getElementById(`col-${i}`);
+                    const namInput = document.getElementById(`nam-${i}`);
+                    if(colInput) teamColors[i] = colInput.value;
+                    if(namInput) defaultTeamNames[i] = namInput.value;
+                }
+                
+                initUI();
+                
+                if(gridChanged) {
+                    createGrid();
+                    for (let [key, data] of circleData) {
+                        const [r, c] = key.split('-').map(Number);
+                        if (r >= gridRows || c >= gridCols) circleData.delete(key);
+                    }
+                }
+                
+                processUpdates(); 
+                closeSettings();
+                
+                circleData.forEach((data, key) => {
+                    const el = document.querySelector(`.circle[data-key="${key}"]`);
+                    if(el) updateCircleVisual(el, data.team);
+                });
+            };
+            
+            document.getElementById('reset-settings').onclick = () => {
+                if(confirm('هل تود استعادة الإعدادات الافتراضية؟')) {
+                     teamColors = [...allColors];
+                     defaultTeamNames = Array.from({length: 30}, (_, i) => `فريق ${i + 1}`);
+                     
+                     teamCount = 9;
+                     gridRows = 24;
+                     gridCols = 43;
+                     coinsPerCircle = 5;
+                     defaultQuota = 30;
+                     cannonPrice = 50;
+                     teleportPrice = 30;
+                     trapPrice = 40;
+                     manualCoins.fill(0);
+                     manualQuota.fill(0);
+                     
+                     document.getElementById('main-title').textContent = "لوحة رصيدي";
+                     document.getElementById('subtitle').textContent = "";
+                     
+                     createGrid();
+                     processUpdates();
+                     initUI();
+                     closeSettings();
+                }
+            };
+
+            document.getElementById('clear-btn').onclick = () => {
+                if(confirm("هل أنت متأكد من مسح اللوحة بالكامل وتصفير الأموال والدوائر الإضافية؟")) {
+                    circleData.clear();
+                    trapData.clear();
+                    manualCoins.fill(0); 
+                    manualQuota.fill(0);
+                    activeWeapon = null;
+                    document.getElementById('weapon-status').classList.add('hidden');
+                    document.querySelectorAll('.circle').forEach(c => updateCircleVisual(c, null));
+                    processUpdates();
+                    closeSettings();
+                }
+            };
+        });
+    </script>
+ </body>
+</html>
